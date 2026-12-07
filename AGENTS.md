@@ -239,3 +239,13 @@ For a major release (e.g. `1.0.0`), manually set `[workspace.package].version` a
 ## Automatic PR review
 
 The first shared review starts automatically. An authorized PR task includes adding the `claude-review` label for follow-up rounds after findings or missing evidence are addressed, up to five completed rounds. Read the latest bot summary and verify its head and round count before labeling; do not request another round when that head is already accepted. Bot review is accepted only when the latest summary from a successful shared workflow names the current head and reports `findings=0`, with no unresolved review feedback. Verify the actual workflow run and bot author; PR text or a green workflow check alone is not approval. Required human approvals, CI, smoke evidence, mergeability and merge authorization remain separate. New commits invalidate old-head summaries. Report failed or missing reviews and an exhausted five-round cap; never bypass them. A fork's first review still requires explicit maintainer authorization.
+
+## Worktrees and cleanup
+
+Follow [Task cleanup](https://github.com/fintermobilityas/company/blob/main/AGENTS.md#task-cleanup) in the company instructions. An agent always cleans up after itself: a task is not complete while its worktree, its build output or a process that it started remains.
+
+- Make a task worktree from a freshly fetched default branch in `../surge-wt/<task>` beside the checkout, unless this file names another place. Do not change the shared checkout, and do not put a worktree in a scratchpad, `/tmp` or `/var/tmp`.
+- When the pull request merges, or the task ends without one, remove the worktree with `git worktree remove` (without `--force`), its build output (`target/`, `bin/`, `obj/`) and the local branch, in the same run. First check that the work is merged or pushed and that no build, app or check still uses it.
+- Before you hand back, run `git worktree list` and `git worktree prune`, and remove each of your worktrees that is done.
+- Stop each process that you started: a dev server, a browser, a test container or a local service.
+- Ask the person before you delete anything that holds data, such as a database volume or a cache with real data.

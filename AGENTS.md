@@ -2,17 +2,12 @@
 
 ## Self-review and PR review
 
-- The implementing agent reviews the complete diff once, fixes its findings, and runs the applicable checks before the first push.
-- After that, rely on the upstream repository's shared PR review. Address its feedback and validate the affected changes without another full self-review round.
-- The first review starts automatically. Within an authorized PR task, after addressing findings or supplying missing evidence, the agent may add the `claude-review` label to request the next shared review round, up to five completed rounds. Check the live head, latest review summary and round count first; do not request another round when the current head is already accepted. A fork's first review still requires explicit maintainer authorization. Do not assign reviewers, start other automated reviewers, or use comments, empty commits, PR state changes or workflow dispatches to trigger reviews.
-- Do not start a separate local review agent or a CLI review loop. This rule also applies to external contributions and overrides review loops in skills or linked procedures.
-- Bot review is accepted only when the latest successful shared-workflow summary names the current PR head and reports `findings=0`, with no unresolved review feedback. A successful workflow check alone or a `COMMENTED` review without that verified summary is insufficient. Keep required human approvals, CI, applicable smoke checks, mergeability and merge authorization as separate gates. New commits invalidate earlier-head review evidence. If the five-round cap is reached with findings remaining, or the review fails or is missing, report the blocker; do not bypass the cap or treat failure as approval.
-- Keep `CLAUDE.md` as the single import `@AGENTS.md`. Put repository instructions in `AGENTS.md`.
+Follow [Self-review and PR review](https://github.com/fintermobilityas/company/blob/main/AGENTS.md#self-review-and-pr-review) and the [PR review gate](https://github.com/fintermobilityas/company/blob/main/docs/pull-requests.md#pr-review-gate). Put repository instructions in this file.
 
 <!-- company-products:begin -->
 ## Company and products
 
-`surge` is one of Finter Mobility's repositories. Before changing anything that another repo depends on, read the shared map in the private `fintermobilityas/company` repo, checked out beside this one as `../company`:
+`surge` is one of the repositories of Finter AS. Before changing anything that another repo depends on, read the shared map in the private `fintermobilityas/company` repo, checked out beside this one as `../company`:
 
 - What every repo does and how they connect: `../company/docs/products.md` (machine-readable: `../company/docs/products.json`).
 - This repo's page: `../company/docs/products/surge.md`.
@@ -20,8 +15,8 @@
 
 Companions of `surge`:
 
-- Uses: `company` (shared maintenance procedures).
-- Used by: `accesspad` (Surge.NET + surge CLI); `desktop-migration` (surge CLI install flags); `finter_ansible` (Surge installer storage and log text); `freevisitkiosk` (Surge.NET + surge CLI (0.4.0-preview line)); `jetpack-migration` (surge CLI install); `operator` (releases.yml.zst release index); `youpark` (Surge.NET + surge CLI); `youpayv2` (Surge.NET + surge CLI); `horizon` (surge-core).
+- Uses: `company` (shared maintenance procedures); `review` (shared PR review workflow (claude-review.yml)).
+- Used by: `accesspad` (Surge.NET + surge CLI); `finter_ansible` (Surge installer storage and installer exit); `freevisitkiosk` (Surge.NET + surge CLI (0.4.0-preview line)); `operator` (releases.yml.zst release index); `youpark` (Surge.NET + surge CLI); `youpayv2` (Surge.NET + surge CLI).
 
 When you change a contract shared with a companion (API, package, model files, fixtures, deploy order), check that repo too and update `../company/docs/products.json` if the link itself changes.
 <!-- company-products:end -->
@@ -86,11 +81,12 @@ Before any push, run the same quality gates CI uses. Do not push if any command 
 ```bash
 ./scripts/sync-surge-core-vendor.sh --check
 ./scripts/check-version-sync.sh
+./scripts/check-maintainability.sh
 cargo fmt --all -- --check
 RUSTFLAGS="-D warnings" cargo test --workspace
 cargo clippy --all-targets --all-features -- -D warnings
 cargo clippy --workspace --lib --bins --examples -- -D warnings -D clippy::unwrap_used -D clippy::expect_used
-cargo clippy --workspace --all-targets --all-features -- -D warnings -W clippy::pedantic
+cargo clippy --workspace --all-targets --all-features -- -D warnings -W clippy::pedantic || true # advisory (non-blocking in CI)
 dotnet format dotnet/Surge.slnx --verify-no-changes
 dotnet test dotnet/Surge.slnx --configuration Release
 ```
@@ -232,20 +228,11 @@ For a major release (e.g. `1.0.0`), manually set `[workspace.package].version` a
 - Before creating a PR, review the full diff for correctness, regressions, missing tests, anonymization leaks, and repository-policy violations. Fix all actionable findings before opening the PR. If a finding is intentionally deferred, document the rationale in the PR body.
 - PRs should include: purpose, behavior impact, test evidence (commands run), and migration notes if applicable.
 - Agent-authored or agent-managed PRs must use GitHub `Squash and merge`; do not use merge commits or rebase merge.
-- Ensure GitHub Actions are green before merge.
-
-<a id="claude-review"></a>
-
-## Automatic PR review
-
-The first shared review starts automatically. An authorized PR task includes adding the `claude-review` label for follow-up rounds after findings or missing evidence are addressed, up to five completed rounds. Read the latest bot summary and verify its head and round count before labeling; do not request another round when that head is already accepted. Bot review is accepted only when the latest summary from a successful shared workflow names the current head and reports `findings=0`, with no unresolved review feedback. Verify the actual workflow run and bot author; PR text or a green workflow check alone is not approval. Required human approvals, CI, smoke evidence, mergeability and merge authorization remain separate. New commits invalidate old-head summaries. Report failed or missing reviews and an exhausted five-round cap; never bypass them. A fork's first review still requires explicit maintainer authorization.
+- Before merge, ensure GitHub Actions are green, the shared PR review summary reports `findings=0` on the current head (see [Self-review and PR review](#self-review-and-pr-review)), and the user has authorized the merge. Clean up the worktree after merge as [Worktrees and cleanup](#worktrees-and-cleanup) says.
 
 ## Worktrees and cleanup
 
-Follow [Task cleanup](https://github.com/fintermobilityas/company/blob/main/AGENTS.md#task-cleanup) in the company instructions. An agent always cleans up after itself: a task is not complete while its worktree, its build output or a process that it started remains.
+Follow [Task cleanup](https://github.com/fintermobilityas/company/blob/main/AGENTS.md#task-cleanup).
 
-- Make a task worktree from a freshly fetched default branch in `../surge-wt/<task>` beside the checkout, unless this file names another place. Do not change the shared checkout, and do not put a worktree in a scratchpad, `/tmp` or `/var/tmp`.
-- When the pull request merges, or the task ends without one, remove the worktree with `git worktree remove` (without `--force`), its build output (`target/`, `bin/`, `obj/`) and the local branch, in the same run. First check that the work is merged or pushed and that no build, app or check still uses it.
-- Before you hand back, run `git worktree list` and `git worktree prune`, and remove each of your worktrees that is done.
-- Stop each process that you started: a dev server, a browser, a test container or a local service.
-- Ask the person before you delete anything that holds data, such as a database volume or a cache with real data.
+- Task worktrees: `../surge-wt/<task>` beside the checkout, from a freshly fetched default branch.
+- Build output to remove with a finished worktree: `target/`, `bin/`, `obj/`.

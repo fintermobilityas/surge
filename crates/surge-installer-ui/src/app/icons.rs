@@ -80,7 +80,8 @@ fn decode_icon(bytes: &[u8], extension: Option<&str>) -> Option<egui::IconData> 
 
 fn decode_svg_icon(bytes: &[u8]) -> Option<egui::IconData> {
     let options = resvg::usvg::Options::default();
-    let tree = resvg::usvg::Tree::from_data(bytes, &options).ok()?;
+    let resolvers = resvg::usvg::Resolvers::default();
+    let tree = resvg::usvg::Tree::from_data(bytes, &options, &resolvers).ok()?;
     let size = tree.size();
 
     const TARGET_SIZE: u32 = 128;
@@ -101,4 +102,17 @@ fn decode_svg_icon(bytes: &[u8]) -> Option<egui::IconData> {
         width,
         height,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decodes_bundled_svg_logo() {
+        let icon = decode_icon(include_bytes!("../../assets/logo.svg"), Some("svg")).expect("svg logo decodes");
+        assert!(icon.width > 0 && icon.height > 0);
+        assert_eq!(icon.rgba.len(), (icon.width * icon.height * 4) as usize);
+        assert!(icon.rgba.iter().any(|&b| b != 0), "rendered icon is not blank");
+    }
 }

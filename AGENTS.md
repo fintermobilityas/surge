@@ -22,18 +22,9 @@ When you change a contract shared with a companion (API, package, model files, f
 <!-- company-products:end -->
 
 ## Project Structure & Module Organization
-Surge is a Cargo workspace plus a .NET wrapper:
-- `crates/surge-core/`: update engine (storage, releases, diff, pack, update, supervisor).
-- `crates/surge-cli/`: `surge` CLI.
-- `crates/surge-ffi/`: C ABI used by native/.NET callers.
-- `crates/surge-installer/`: console installer launcher (extracts payload, delegates to `surge setup`).
-- `crates/surge-installer-ui/`: GUI installer with egui (self-contained graphical installer).
-- `crates/surge-supervisor/`: supervisor binary.
-- `dotnet/`: managed wrapper and tests (`Surge.NET`, `Surge.NET.Tests`).
-- `include/surge/`: public C headers.
-- `vendor/bsdiff/`: required submodule for C bsdiff backend.
-- `crates/surge-core/vendor/`: committed publishable snapshot generated from `vendor/bsdiff` for `surge-core` builds and crates.io packaging.
-- `assets/`, `demoapp/`: examples and fixtures.
+Surge is a Cargo workspace (`crates/`) plus a .NET wrapper (`dotnet/`). Two facts the tree does not show:
+- `vendor/bsdiff/` is a required submodule for the C bsdiff backend.
+- `crates/surge-core/vendor/` is a committed snapshot generated from `vendor/bsdiff` for `surge-core` builds and crates.io packaging.
 
 ### Installer Types
 Surge supports four installer types configured via `installers:` in the manifest:
@@ -52,7 +43,7 @@ Surge is consumed by production fleets. Evidence gathered on those fleets must b
 - Use neutral wording: "a downstream production node", "the consuming application", "previous release", "target release", `<app>`, `<rid>`, `<version>`, `<channel>`, `<redacted-package-path>`, and grouped counts like "some nodes". Replace real command values with placeholders, for example `surge promote --app-id <app> --version <version> --channel <channel>`.
 - Keep the technical failure mode precise after redaction: status states and phases, error variants and messages with identifiers replaced, HTTP status behaviour, retry-safety semantics, and the responsible Surge source files, functions, enum variants and plan labels are all appropriate.
 - Reduce every report to the smallest reproducible Surge contract. If the exact fleet context is needed, keep it in the downstream repository's private issue and link it; the Surge issue stays focused on the upstream defect.
-- Never include credentials, API tokens, bearer tokens, passwords, camera or storage URLs with embedded credentials, signed SAS URLs, private keys, or secret-bearing configuration — anywhere, ever.
+- Never include credentials, API tokens, bearer tokens, passwords, camera or storage URLs with embedded credentials, signed SAS URLs, private keys, or secret-bearing configuration, anywhere: not in these texts, code, logs or commits.
 - Before publishing, reread the rendered text as if it were public. If it still lets a reader identify the customer, node, fleet size, app package family or downstream release, redact further or ask.
 
 ## Build, Test, and Development Commands
@@ -166,7 +157,6 @@ If the local environment cannot run a listed command, document the exact gap in 
   - out-pointer behavior on failure paths,
   - zero-length and null-pointer edge cases.
 - Keep `crates/surge-core/tests/unsafe_boundaries.rs` passing (unsafe confined to approved modules).
-- Before push, run Rust workspace tests + clippy and .NET tests.
 
 ## Performance Memory
 - Benchmark and pack-policy memory lives under `docs/performance/`.
@@ -184,7 +174,7 @@ If the local environment cannot run a listed command, document the exact gap in 
   - `auto/pack/` — full pack/archive build throughput and artifact size (zstd policy, packing layout); the publisher-side CI cost per release.
   - `auto/update/` — end-to-end client update cost across a real delta chain (download bytes + apply time through the real `UpdateManager`); the number the fleet feels.
 - Reproducibility: `surge-bench` payloads are seeded (`--seed 42` by default; never change the seed without re-baselining). Re-baseline the reference configuration in the same session before claiming a win, and record medians (`BENCH_RUNS=3`) when the machine is shared. Do not claim cold-vs-warm or cross-machine deltas as wins.
-- **Before proposing a new optimization**, read the full `results.tsv` for the relevant surface plus recent dead-end commits (`git log --oneline --all | grep -iE "dead end|autoresearch"`).
+- Before proposing a new optimization, read the full `results.tsv` for the relevant surface plus recent dead-end commits (`git log --oneline --all | grep -iE "dead end|autoresearch"`).
 - **`keep`** means the same product behavior — byte-identical installed payload and release-index semantics for the same inputs — and a measurable score improvement that survives repeated runs on the same machine. **`discard`** means anything that changes behavior, breaks determinism, or fails to beat the same-session baseline. Record `discard` entries with enough detail (numbers, signatures, why) that the next agent does not re-test the idea.
 - Surface `program.md` files list a promotion gate (a larger or end-to-end `surge-bench` scenario) that must pass before a keep lands. Persistent findings that change defaults, policies, or tracked scenarios go to `docs/performance/` in the same change (see Performance Memory).
 - New surfaces follow the same pattern: one `program.md`, one `bench.sh` sourcing `auto/config.sh`, one `results.tsv` initialized with a measured baseline row.
@@ -225,10 +215,10 @@ For a major release (e.g. `1.0.0`), manually set `[workspace.package].version` a
 ## Commit & Pull Request Guidelines
 - Use concise imperative commit messages, optionally scoped (examples: `feat(cli): ...`, `fix(core): ...`, `ci: ...`).
 - Keep commits focused (one logical change per commit).
-- Before creating a PR, review the full diff for correctness, regressions, missing tests, anonymization leaks, and repository-policy violations. Fix all actionable findings before opening the PR. If a finding is intentionally deferred, document the rationale in the PR body.
+- Self-review follows [Self-review and PR review](#self-review-and-pr-review). In this repository it also checks the diff for anonymization leaks (see [Issues, PRs and release notes from downstream fleets](#issues-prs-and-release-notes-from-downstream-fleets)). If a finding is intentionally deferred, document the rationale in the PR body.
 - PRs should include: purpose, behavior impact, test evidence (commands run), and migration notes if applicable.
 - Agent-authored or agent-managed PRs must use GitHub `Squash and merge`; do not use merge commits or rebase merge.
-- Before merge, ensure GitHub Actions are green, the shared PR review summary reports `findings=0` on the current head (see [Self-review and PR review](#self-review-and-pr-review)), and the user has authorized the merge. Clean up the worktree after merge as [Worktrees and cleanup](#worktrees-and-cleanup) says.
+- Merge only when CI is green, the [PR review gate](https://github.com/fintermobilityas/company/blob/main/docs/pull-requests.md#pr-review-gate) passes on the current head, and the user has authorized the merge. Clean up the worktree after merge as [Worktrees and cleanup](#worktrees-and-cleanup) says.
 
 ## Worktrees and cleanup
 

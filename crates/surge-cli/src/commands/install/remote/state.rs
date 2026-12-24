@@ -353,18 +353,11 @@ pub(crate) async fn verify_remote_stage_readiness(
     let expected = remote_staged_payload_identity(app_id, release, channel, storage_config);
     let app_copy_matches =
         check_remote_staged_payload_identity(ssh_node, &install_root).await == Some(expected.clone());
-    let app_copy_ready = if app_copy_matches {
-        remote_staged_app_copy_files_exist(ssh_node, &install_root).await?
-    } else {
-        false
-    };
+    let app_copy_ready = app_copy_matches && remote_staged_app_copy_files_exist(ssh_node, &install_root).await?;
     let installer_cache_matches =
         check_remote_staged_installer_identity(ssh_node, &install_root).await == Some(expected.clone());
-    let installer_cache_ready = if installer_cache_matches {
-        remote_staged_installer_cache_files_exist(ssh_node, &install_root, release).await?
-    } else {
-        false
-    };
+    let installer_cache_ready =
+        installer_cache_matches && remote_staged_installer_cache_files_exist(ssh_node, &install_root, release).await?;
 
     match select_remote_installer_mode(storage_config) {
         RemoteInstallerMode::Offline => {

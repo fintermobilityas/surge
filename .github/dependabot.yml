@@ -29,3 +29,11 @@ updates:
     schedule:
       interval: "daily"
       time: "04:00"
+
+  - package-ecosystem: gitsubmodule
+    cooldown:
+      default-days: 3
+    directory: "/"
+    schedule:
+      interval: weekly
+      time: "04:00"

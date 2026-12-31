@@ -221,21 +221,15 @@ pub(super) async fn install_release_via_tailscale(
     }
 
     let host_can_build_installer = host_can_build_installer_locally(selected_rid);
-    let has_matching_pre_staged_app_copy_payload = if !prefer_update_setup
+    let has_matching_pre_staged_app_copy_payload = !prefer_update_setup
         && host_can_build_installer
         && installer_mode == RemoteInstallerMode::Offline
         && !behavior.mode.is_stage()
-    {
-        remote_staged_payload_matches_release(ssh_target, app_id, release, channel, storage_config).await?
-    } else {
-        false
-    };
-    let has_matching_pre_staged_installer_cache =
-        if !prefer_update_setup && installer_mode == RemoteInstallerMode::Online && !behavior.mode.is_stage() {
-            remote_staged_installer_matches_release(ssh_target, app_id, release, channel, storage_config).await?
-        } else {
-            false
-        };
+        && remote_staged_payload_matches_release(ssh_target, app_id, release, channel, storage_config).await?;
+    let has_matching_pre_staged_installer_cache = !prefer_update_setup
+        && installer_mode == RemoteInstallerMode::Online
+        && !behavior.mode.is_stage()
+        && remote_staged_installer_matches_release(ssh_target, app_id, release, channel, storage_config).await?;
     let transfer_strategy = if prefer_update_setup {
         RemoteTailscaleTransferStrategy::Installer { prefer_published: true }
     } else {
